@@ -37,3 +37,7 @@ Commit the updated workflows and lockfile together. The `verify-lockfile` check
 verifies coverage and upstream provenance on pull requests and pushes to `main`.
 For a fast offline coverage-only check, use `gh actions-lock --verify-local`.
 This does not enable repository-wide lockfile enforcement.
+
+### TypeScript source
+
+Edit game.ts. The checked-in game.js browser build preserves the static Pages URL and HTML entry point. Run npm ci, npm run typecheck, npm run build, then npm test. Commit the regenerated game.js with source changes; CI checks it is current.

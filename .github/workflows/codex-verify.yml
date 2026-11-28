@@ -16,4 +16,8 @@ jobs:
       - uses: actions/setup-node@v4.4.0
         with:
           node-version: '24'
-      - run: node --test tests/game.test.js
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: git diff --exit-code -- game.js
+      - run: npm test
