@@ -17,7 +17,7 @@ test('Stacklight handles focus loss, touch repeats, game over and restart',()=>{
  const elems=Object.fromEntries(['start','pause','overlay','score','lines','level','best'].map(name=>[name,elt(name)]));
  for(const name of ['board','next','hold'])elems[name]=elt(name,new Canvas());
  const h2={},p={};elems.overlay.querySelector=tag=>tag==='h2'?h2:p;
- const controls=['left','right','down','drop','hold','pause','cw','ccw','unknown'].map(name=>elt("touch-"+name,{dataset:{action:name}}));
+ const controls=['left','right','down','drop','hold','pause','cw','ccw','unknown',undefined].map(name=>elt("touch-"+name,{dataset:{action:name}}));
  const document={hidden:false,getElementById:id=>elems[id],querySelectorAll:()=>controls,addEventListener:(type,fn)=>handlers.set(type,fn)};
  const window={setTimeout:f=>{timers.set(++nextTimer,f);return nextTimer;},setInterval:f=>{timers.set(++nextTimer,f);return nextTimer;},clearTimeout:id=>timers.delete(id),clearInterval:id=>timers.delete(id)};
  const deterministicMath=Object.create(Math);deterministicMath.random=()=>0;const localStorage={stacklightBest:32};const code=fs.readFileSync(join(__dirname,'game.js'),'utf8');
@@ -26,6 +26,8 @@ test('Stacklight handles focus loss, touch repeats, game over and restart',()=>{
  const fire=(k,props={})=>{let prevented=0;handlers.get(k)({preventDefault(){prevented++;},...props});return prevented;};
  const key=(key,repeat=false)=>fire('keydown',{key,repeat});
  assert.equal(key('a'),0);
+ assert.equal(handlers.has('touch-unknown:pointerdown'),false);
+ assert.equal(handlers.has('touch-undefined:pointerdown'),false);
  fire('start:click');assert.equal(elems.overlay.classList.hidden,true);
  assert.equal(key(' '),1);const afterDrop=Number(elems.score.textContent);assert.ok(afterDrop>0);
  key(' ',true);assert.equal(Number(elems.score.textContent),afterDrop);
@@ -46,6 +48,19 @@ test('Stacklight handles focus loss, touch repeats, game over and restart',()=>{
  assert.equal(Number(elems.score.textContent),beforeRepeat+1);
  fire('touch-down:lostpointercapture');
  assert.equal(timers.size,0);
+ document.hidden=false;
+ fire('visibilitychange');
+ assert.equal(elems.overlay.classList.hidden,true);
+ const beforeSynthetic=Number(elems.score.textContent);
+ fire('touch-drop:click',{detail:1});
+ assert.equal(Number(elems.score.textContent),beforeSynthetic);
+ fire('touch-pause:click',{detail:0});
+ assert.equal(elems.overlay.classList.hidden,false);
+ fire('touch-pause:click',{detail:0});
+ assert.equal(elems.overlay.classList.hidden,true);
+ const beforeAccessibleDrop=Number(elems.score.textContent);
+ fire('touch-drop:click',{detail:0});
+ assert.ok(Number(elems.score.textContent)>beforeAccessibleDrop);
  for(let i=0;i<45&&elems.overlay.classList.hidden;i++)key(' ');
  assert.equal(h2.innerHTML,'Nice stacking.');
  assert.match(p.textContent,/You scored/);
@@ -53,5 +68,9 @@ test('Stacklight handles focus loss, touch repeats, game over and restart',()=>{
  fire('start:click');
  assert.equal(elems.score.textContent,'0');
  assert.equal(elems.overlay.classList.hidden,true);
- frame(100);frame(200);assert.equal(typeof frame,'function');
+ frame(100);
+ const beforeGravity=draws;
+ for(let at=200;at<=1000;at+=100)frame(at);
+ assert.ok(draws>beforeGravity,'elapsed gravity redraws the falling piece');
+ assert.equal(typeof frame,'function');
 });
